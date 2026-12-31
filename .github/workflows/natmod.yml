@@ -1,0 +1,68 @@
+# ttfio as a native .mpy for stock MicroPython, one file per architecture in
+# package.json, built and tested by the natmod kit's shared workflow on every
+# push and pull request. To release, push the tag vX.Y.Z (the version in
+# package.json), then run this by hand with the tag and the commit SHA you
+# reviewed: the kit's release workflow checks both, publishes the release with
+# its files, and installs it on a clean stock port; then the library index is
+# asked to publish it. Both kit tags here must match NATMOD_KIT_REF in
+# natmod/Makefile.
+name: natmod
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release this tag (vX.Y.Z); empty only builds
+        type: string
+      expected-sha:
+        description: The full commit SHA the tag must point at
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: ${{ !inputs.tag }}
+    uses: PyDevices/micropython-natmod/.github/workflows/natmod-build.yml@v0.1.0
+    with:
+      kit-ref: v0.1.0
+      test-script: tests/natmod_check.sh
+      pip: numpy freetype-py
+
+  release:
+    if: ${{ inputs.tag }}
+    permissions:
+      contents: write
+    uses: PyDevices/micropython-natmod/.github/workflows/natmod-release.yml@v0.1.0
+    with:
+      tag: ${{ inputs.tag }}
+      expected-sha: ${{ inputs.expected-sha }}
+      kit-ref: v0.1.0
+      test-script: tests/natmod_check.sh
+      pip: numpy freetype-py
+
+  # The library index (lib.omnipython.org) takes the release once its files
+  # are up, which is what omip installs from.
+  version:
+    needs: release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.strip.outputs.version }}
+    steps:
+      - id: strip
+        env:
+          TAG: ${{ inputs.tag }}
+        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  index:
+    needs: [release, version]
+    uses: PyDevices/.github/.github/workflows/reusable-request-mip-publication.yml@publishing-v39
+    with:
+      release-ref: ${{ inputs.tag }}
+      version: ${{ needs.version.outputs.version }}
+      profile: ttfio
+    secrets: inherit
