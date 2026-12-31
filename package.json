@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "TrueType glyph rendering as a native module for stock MicroPython",
   "stands_in_for": "ttfio",
   "native_release": {
