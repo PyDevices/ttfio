@@ -1,14 +1,29 @@
-# ttfio — TrueType glyphs from flash
+![Ten icons drawn by ttfio at 40 px: Wi-Fi, Bluetooth, battery, volume, settings, home, close, check, search and a microphone](assets/icons.png)
 
-`import ttfio` draws a font's glyphs as 8-bit coverage masks, straight from
-the font's bytes. Freeze a font into the firmware and it stays in flash: the
-RAM it costs is one scratch buffer, 8 KB by default, and drawing into a buffer
-you pass allocates nothing.
+# ttfio
+
+ttfio is the part of OmniPython that draws a TrueType font's glyphs as 8-bit
+coverage masks, straight from the font's bytes, on MicroPython-compatible and
+CircuitPython-compatible boards. Freeze a font into the firmware and it stays
+in flash: the RAM it costs is one scratch buffer, 8 KB by default, and drawing
+into a buffer you pass allocates nothing.
+
+OmniPython firmware has ttfio built in. On stock MicroPython 1.29:
+
+```python
+import omip
+omip.install("ttfio")
+```
+
+`omip` installs the native `.mpy` that fits your board. Run
+`mip.install("github:PyDevices/omnipython/lib/omip.py")` once to put it on the
+board. Plain `mip` can't choose a native file. On a desktop,
+`pip install omnipython-desktop` gives the same API over FreeType.
 
 ```python
 import ttfio
 
-with open("icons.ttf", "rb") as f:
+with open("icons20.ttf", "rb") as f:
     font = ttfio.Font(f.read())
 
 w, h, x, y, advance = font.glyph(0xE8B8, 20)   # the "settings" icon at 20 px
@@ -17,41 +32,36 @@ for row in range(h):
     print("".join(" .:#"[v // 64] for v in mask[row * w:row * w + w]))
 ```
 
-It is built for icon fonts such as Material Symbols, where one 20 KB font
-holds every icon at every size, and works for any TrueType font. The same code
-runs on every MicroPython port (`--modules all` has it) and in CircuitPython-compatible
-firmware (`--interpreter circuitpython --modules ttfio`). On CPython, `ttfio.py`
-in omnipython-desktop gives the same API over FreeType.
-
-[`examples/ttfio_simpletest.py`](examples/ttfio_simpletest.py) draws an icon and prints it as text, then draws it again into a buffer of its own.
-
-[`examples/ttfio_display.py`](examples/ttfio_display.py) sets a row of icons on a baseline like text and shows them on a display through pygraphics.
-
-## A native .mpy for stock MicroPython
-
-[`natmod/`](natmod) builds `ttfio.mpy` against the matching MicroPython
-release. The release workflow uses v1.29.0.
-
-```sh
-make -C modules/ttfio/natmod MPY_DIR=/path/to/micropython ARCH=x64
+```text
+      :##:      
+      ####      
+     .####.     
+ :############: 
+ ############## 
+.#####.  .#####.
+ .###.    .###. 
+  ###      ###  
+  ###      ###  
+ .###.    .###. 
+.#####.  .#####.
+ ############## 
+ :############: 
+     .####.     
+      ####      
+      :##:      
 ```
 
-Install pyelftools and the compiler for your target, and put that compiler
-on your `PATH`.
+[`tests/data/icons20.ttf`](tests/data/icons20.ttf) holds the ten Material
+Symbols icons at the top of this page.
 
-| `ARCH` | Target | Compiler | Size |
-|---|---|---|---|
-| `x64` | MicroPython unix on x86-64 | `gcc` | 18,624 bytes |
-| `xtensawin` | ESP32, ESP32-S3 | `xtensa-esp-elf-gcc` | 18,113 bytes |
-| `rv32imc` | ESP32-C3, ESP32-C6, ESP32-P4 | `riscv64-unknown-elf-gcc` with picolibc | 29,509 bytes |
-| `armv6m` | RP2040 | `arm-none-eabi-gcc` | 25,832 bytes |
-| `armv7emsp` | RP2350 in Arm mode, STM32 with a single-precision FPU | `arm-none-eabi-gcc` | 16,101 bytes |
+[API](#api) · [Examples](examples/) · [Roadmap](ROADMAP.md)
 
-Copy the file to `/lib/ttfio.mpy` and provide a TrueType font separately.
-A `ttfio` package folder or `ttfio.py` in the same directory takes
-precedence over the native file.
-
-When you publish a `ttfio-vX.Y.Z` release, untick **Set as latest**.
+It is built for icon fonts such as Material Symbols, where one 20 KB font
+holds every icon at every size, and works for any TrueType font.
+[`examples/ttfio_simpletest.py`](examples/ttfio_simpletest.py) draws an icon
+and prints it as text, then draws it again into a buffer of its own.
+[`examples/ttfio_display.py`](examples/ttfio_display.py) sets a row of icons
+on a baseline like text and shows them on a display through pygraphics.
 
 ## API
 
@@ -96,6 +106,66 @@ pixel, so an icon at 20 px holds the same ink as FreeType's unhinted drawing,
 within 2 %. ttfio does not hint, so text at small sizes is softer than a
 hinted desktop renderer draws it.
 
+## A native .mpy for stock MicroPython
+
+[`natmod/`](natmod) builds `ttfio.mpy` from this repository's C. It uses the
+[native module build kit](https://github.com/PyDevices/micropython-natmod),
+which the first build clones into `natmod/` (set `NATMOD_DIR` to use your own
+checkout). Point `MPY_DIR` at a checkout of the MicroPython release the board
+runs, with `mpy-cross` built, since a native file's format is tied to it:
+
+```bash
+git clone --branch v1.29.0 https://github.com/micropython/micropython
+make -C micropython/mpy-cross
+make -C natmod MPY_DIR="$PWD/micropython" ARCH=xtensawin
+```
+
+Copy `natmod/ttfio.mpy` onto the board as `/lib/ttfio.mpy`, and provide a
+TrueType font separately.
+
+| `ARCH` | Chips | Size |
+|---|---|---|
+| `xtensawin` | ESP32, ESP32-S3 | 17.8 KB |
+| `rv32imc` | ESP32-C3, ESP32-C6, ESP32-P4 | 29.0 KB |
+| `armv6m` | RP2040 | 26.5 KB |
+| `armv7emsp` | RP2350 in Arm mode, STM32 with a single-precision FPU | 15.9 KB |
+| `x64` | the unix port on a PC | 18.4 KB |
+
+The build needs pyelftools and `ar` in the Python that Make runs, and that
+architecture's GCC on `PATH`: Espressif's `xtensa-esp-elf` for `xtensawin`,
+`riscv64-unknown-elf-gcc` with picolibc for `rv32imc`, and `arm-none-eabi-gcc`
+with newlib for `armv6m` and `armv7emsp`.
+
+On MicroPython a package folder, or a `.py`, wins over a `.mpy` of the same
+name in the same folder, so remove any other `ttfio` from that folder.
+
+## Build it into firmware
+
+ttfio is a MicroPython user C module, and this repository is its folder. Clone
+it, then name it in `USER_C_MODULES`:
+
+```bash
+make -C micropython/ports/unix submodules
+make -C micropython/ports/unix USER_C_MODULES="$PWD/ttfio"
+```
+
+The ports that build with CMake, such as `rp2` and `esp32`, take the same
+setting:
+
+```bash
+make -C micropython/ports/rp2 submodules
+make -C micropython/ports/rp2 USER_C_MODULES="$PWD/ttfio"
+```
+
+## Tests
+
 [`tests/test_ttfio.py`](tests/test_ttfio.py) checks the API on any port, and
 [`tests/check_ttfio_freetype.py`](tests/check_ttfio_freetype.py) compares its
-drawings with FreeType's on a PC.
+drawings with FreeType's on a PC (it needs numpy and freetype-py).
+
+```bash
+micropython tests/test_ttfio.py --out /tmp/ttf
+python tests/check_ttfio_freetype.py /tmp/ttf
+```
+
+OmniPython is made by [PyDevices](https://pydevices.com).
