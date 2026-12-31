@@ -13,17 +13,17 @@ and a microphone) in a band across the screen, softly edged.
 
 Needs: a board_config with a display_drv, which an OmniPython board
 package or omnipython-desktop provides, pygraphics with
-``FrameBuffer.blit_alpha``, and ttfio (built into the firmware with
-``--modules ttfio`` or ``all``, or omnipython-desktop's on CPython). Copy
-``tests/data/icons20.ttf`` from this module next to the example.
+``FrameBuffer.blit_alpha``, and ttfio (built into the firmware, ``ttfio.mpy``
+on a stock one, or omnipython-desktop's on CPython). Copy
+``tests/data/icons20.ttf`` from this repository next to the example.
 
 Run it:
 
     mpremote cp ../tests/data/icons20.ttf :
     mpremote run ttfio_display.py
 
-Tested on: the MicroPython unix port v1.30.0-preview.160 built with
-``--modules ttfio,icons``, and CPython 3.12 on Linux with pygraphics 0.2, each
+Tested on: the MicroPython unix port v1.30.0-preview.160 with ttfio built
+in, and CPython 3.12 on Linux with pygraphics 0.2, each
 through the desktop board_config in an SDL window.
 """
 

@@ -1,0 +1,68 @@
+# ttfio from a bare clone as a user C module of stock MicroPython's unix port:
+# the API test, then FreeType's unhinted drawing of the same icons beside
+# ttfio's, and the example. CircuitPython builds, and the icons package frozen
+# beside ttfio, are tested with the firmware builds in omnipython-builds.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A new push to a pull request cancels the run it supersedes. A push to main is
+# never cancelled: each one keeps its own record.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  MPY_TAG: v1.29.0
+
+jobs:
+  style:
+    uses: PyDevices/.github/.github/workflows/reusable-style-check.yml@publishing-v38
+
+  unix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: ttfio
+          # The build stamps the module with `git describe`.
+          fetch-depth: 0
+
+      - name: Install the unix port's build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libffi-dev pkg-config
+
+      - name: MicroPython ${{ env.MPY_TAG }} and its mpy-cross
+        run: |
+          git clone --depth 1 --branch "$MPY_TAG" https://github.com/micropython/micropython.git mpy
+          make -C mpy/mpy-cross -j4
+          make -C mpy/ports/unix submodules
+
+      - name: Build the unix port with ttfio
+        run: make -C mpy/ports/unix -j4 USER_C_MODULES="$GITHUB_WORKSPACE/ttfio"
+
+      - name: The API, its errors, and drawing without allocating
+        run: |
+          mkdir -p ttfout
+          timeout 120 mpy/ports/unix/build-standard/micropython ttfio/tests/test_ttfio.py --out ttfout
+
+      - name: The same icons as FreeType draws them
+        run: |
+          python3 -m pip install numpy freetype-py
+          python3 ttfio/tests/check_ttfio_freetype.py ttfout
+
+      - name: The example runs
+        run: |
+          cp ttfio/tests/data/icons20.ttf ttfout/
+          cd ttfout
+          timeout 30 ../mpy/ports/unix/build-standard/micropython ../ttfio/examples/ttfio_simpletest.py | tee example.out
+          grep -q 'Same drawing: True' example.out

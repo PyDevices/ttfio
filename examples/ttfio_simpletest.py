@@ -9,9 +9,9 @@ character per pixel, darker characters for more ink. Then it draws the
 same icon into a buffer of your own, which allocates nothing. Success is
 a settings gear you can recognise, drawn in dots and hashes.
 
-Needs: a MicroPython firmware built with ttfio (``--modules ttfio`` or
-``all``), or CPython with omnipython-desktop. The font is
-``tests/data/icons20.ttf`` from this module, ten Material Symbols icons;
+Needs: a MicroPython firmware built with ttfio, or ``ttfio.mpy`` on a stock
+one, or CPython with omnipython-desktop. The font is
+``tests/data/icons20.ttf`` from this repository, ten Material Symbols icons;
 any TrueType font works if you change ``CHAR`` to one of its characters.
 
 Run it:
@@ -19,9 +19,9 @@ Run it:
     mpremote cp ../tests/data/icons20.ttf :
     mpremote run ttfio_simpletest.py
 
-Tested on: the MicroPython unix port v1.30.0-preview.160 built with
-``--modules ttfio,icons``, and CPython 3.12 on Linux with
-omnipython-desktop's ttfio over freetype-py.
+Tested on: the MicroPython unix port v1.30.0-preview.160 with ttfio built
+in, stock MicroPython v1.29.0's unix port with ``ttfio.mpy``, and CPython 3.12
+on Linux with omnipython-desktop's ttfio over freetype-py.
 """
 
 import ttfio
