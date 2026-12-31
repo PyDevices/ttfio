@@ -135,8 +135,8 @@ TrueType font separately.
 | `x64` | the unix port on a PC | 18.4 KB |
 
 The `armv7emsp` file needs hard-float firmware and refuses to import
-otherwise. Use RP2350 Arm firmware built from MicroPython commit
-`7dea2c1e` or later, or STM32 firmware built for a single-precision FPU.
+otherwise. Use RP2350 Arm firmware from MicroPython v1.30.0 or later,
+or STM32 firmware built for a single-precision FPU.
 
 The build needs pyelftools and `ar` in the Python that Make runs, and that
 architecture's GCC on `PATH`: Espressif's `xtensa-esp-elf` for `xtensawin`,
