@@ -60,9 +60,17 @@ jobs:
 
   index:
     needs: [release, version]
-    uses: PyDevices/.github/.github/workflows/reusable-request-mip-publication.yml@publishing-v39
+    uses: PyDevices/.github/.github/workflows/reusable-request-mip-publication.yml@publishing-v42
     with:
       release-ref: ${{ inputs.tag }}
       version: ${{ needs.version.outputs.version }}
       profile: ttfio
+    secrets: inherit
+
+  notify-firmware-canary:
+    needs: release
+    if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
+    uses: PyDevices/.github/.github/workflows/reusable-notify-firmware-canary.yml@publishing-v42
+    with:
+      tag: ${{ inputs.tag }}
     secrets: inherit
