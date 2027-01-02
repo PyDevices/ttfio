@@ -27,9 +27,9 @@ permissions:
 jobs:
   build:
     if: ${{ !inputs.tag }}
-    uses: PyDevices/micropython-natmod/.github/workflows/natmod-build.yml@v0.2.1
+    uses: PyDevices/micropython-natmod/.github/workflows/natmod-build.yml@v0.2.2
     with:
-      kit-ref: v0.2.1
+      kit-ref: v0.2.2
       test-script: tests/natmod_check.sh
       pip: numpy freetype-py
 
@@ -37,11 +37,11 @@ jobs:
     if: ${{ inputs.tag }}
     permissions:
       contents: write
-    uses: PyDevices/micropython-natmod/.github/workflows/natmod-release.yml@v0.2.1
+    uses: PyDevices/micropython-natmod/.github/workflows/natmod-release.yml@v0.2.2
     with:
       tag: ${{ inputs.tag }}
       expected-sha: ${{ inputs.expected-sha }}
-      kit-ref: v0.2.1
+      kit-ref: v0.2.2
       test-script: tests/natmod_check.sh
       pip: numpy freetype-py
 
